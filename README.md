@@ -67,30 +67,34 @@ For a full guide on deploying this system, configuring the dashboards, and simul
 **Output (GET /tickets/{id}):**
 ```json
 {
+  "id": 1,
+  "subject": "Can I get a refund for the last invoice? I canceled my account before the billing date.",
+  "body": "I was charged even though I canceled.",
   "status": "escalated",
   "category": "Billing",
   "urgency": "Low",
+  "agent_trace": [
+    { "agent_name": "Support Ticket Classifier", "output": "{\"category\":\"Billing\",\"urgency\":\"Low\",\"rationale\":\"...\"}" },
+    { "agent_name": "Knowledge Base Researcher", "output": "{\"retrieved_chunks\":[...],\"low_relevance\":false}" },
+    { "agent_name": "Response Drafter", "output": "{\"draft_response\":\"...\",\"confidence\":0.9,\"reasoning\":\"...\",\"grounded\":true}" },
+    { "agent_name": "Escalation Supervisor", "output": "{\"decision\":\"escalate\",\"reason\":\"...\",\"matched_rule\":\"always_escalate_billing\"}" }
+  ],
   "resolution": {
     "decision": "escalate",
     "matched_rule": "always_escalate_billing",
     "draft_response": "...",
     "confidence": 0.9,
-    "reason": "Escalated by supervisor due to billing category."
-  },
-  "agent_trace": [
-    { "agent_name": "Support Ticket Classifier", "output": "..." },
-    { "agent_name": "Knowledge Base Researcher", "output": "..." },
-    ...
-  ]
+    "reason": "Escalated by deterministic guardrail rule 'always_escalate_billing'."
+  }
 }
 ```
 
 ## Test Coverage Summary
 
-The system is covered by **25+ tests** spanning unit logic, guardrail rules, and API endpoints. 
-- **Agent tests:** Verifies agent instantiation, tool configurations, and expected schemas.
-- **Guardrail tests:** Pure python logic tests covering every deterministic branch (low confidence, missing knowledge, flagged keywords) independent of LLM calls.
-- **API and Integration tests:** Validates FastAPI responses, API key middleware, and mocked Crew orchestration.
+The system is covered by **41 tests** (pytest items including parametrized cases) spanning agent setup, deterministic guardrail rules, crew orchestration, and API endpoints.
+- **Agent tests:** Verifies agent instantiation, tool configuration, and `output_pydantic` schema attachment.
+- **Guardrail tests:** Pure Python tests covering every rule branch, word-boundary keyword matching (e.g., `"issue"` does not match `"sue"`), and exact confidence thresholds (`0.6` and `0.8`).
+- **API and Integration tests:** Validates FastAPI responses, `Resolution` persistence (`draft_response` and `confidence`), API key middleware, and mocked Crew orchestration (deterministic override of LLM decisions, missing/unparseable output escalation, and forcing `grounded=False` when retrieval returns nothing relevant).
 
 ## Honest Limitations
 

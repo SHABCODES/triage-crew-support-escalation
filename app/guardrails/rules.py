@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from typing import Tuple
 
@@ -8,6 +9,11 @@ FLAGGED_KEYWORDS = [
     "lawsuit", 
     "sue", 
     "chargeback"
+]
+
+_FLAGGED_KEYWORD_PATTERNS = [
+    re.compile(rf"\b{re.escape(keyword)}\b", re.IGNORECASE)
+    for keyword in FLAGGED_KEYWORDS
 ]
 
 @dataclass
@@ -22,8 +28,7 @@ class SupervisorInput:
 def contains_flagged_keywords(text: str) -> bool:
     if not text:
         return False
-    text_lower = text.lower()
-    return any(keyword in text_lower for keyword in FLAGGED_KEYWORDS)
+    return any(pattern.search(text) for pattern in _FLAGGED_KEYWORD_PATTERNS)
 
 RULES = [
     # (rule_name, condition_fn, decision)
